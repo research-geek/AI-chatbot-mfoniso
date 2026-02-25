@@ -11,3 +11,6 @@ pypdf
 beautifulsoup4
 pydantic
 python-multipart
+pyjwt
+passlib[bcrypt]
+sqlalchemy

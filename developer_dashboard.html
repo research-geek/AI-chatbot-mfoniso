@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Bot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .auth-section,
+        .dashboard {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h1,
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        .bot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .bot-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .bot-card:hover {
+            transform: scale(1.05);
+        }
+
+        .bot-card.selected {
+            box-shadow: 0 0 0 4px #ffd700;
+        }
+
+        .chat-container {
+            margin-top: 30px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message.bot {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .user-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .error {
+            color: #dc3545;
+            margin-top: 10px;
+        }
+
+        .success {
+            color: #28a745;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Authentication Section -->
+        <div id="auth-section" class="auth-section">
+            <h1>🤖 Multi-Tenant Chatbot Platform</h1>
+
+            <div id="login-form">
+                <h2>Login</h2>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="login-email" placeholder="developer@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" id="login-password" placeholder="••••••••">
+                </div>
+                <button onclick="login()">Login</button>
+                <button class="secondary" onclick="showRegister()">Need an account?</button>
+                <div id="login-error" class="error"></div>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <h2>Register</h2>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="register-email" placeholder="developer@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password:</label>
+                    <input type="password" id="register-password" placeholder="••••••••">
+                </div>
+                <button onclick="register()">Register</button>
+                <button class="secondary" onclick="showLogin()">Already have account?</button>
+                <div id="register-error" class="error"></div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="dashboard hidden">
+            <div class="user-info">
+                <strong>👤 Logged in as:</strong> <span id="user-email"></span>
+                <button class="secondary" onclick="logout()" style="float: right;">Logout</button>
+            </div>
+
+            <h2>Your Chatbots</h2>
+            <button onclick="showCreateBot()">+ Create New Bot</button>
+
+            <div id="create-bot-form" class="hidden"
+                style="margin-top: 20px; background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                <h3>Create New Bot</h3>
+                <div class="form-group">
+                    <label for="new-bot-name">Bot Name:</label>
+                    <input type="text" id="new-bot-name" placeholder="e.g., Coffee Shop Bot">
+                </div>
+                <button onclick="createBot()">Create</button>
+                <button class="secondary" onclick="hideCreateBot()">Cancel</button>
+                <div id="create-bot-error" class="error"></div>
+            </div>
+
+            <div id="bot-grid" class="bot-grid"></div>
+
+            <div id="bot-workspace" class="hidden" style="margin-top: 30px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Bot: <span id="selected-bot-name"></span></h2>
+                    <button class="secondary" onclick="toggleSettings()">⚙️ Bot Settings</button>
+                </div>
+
+                <!-- Bot Settings Section -->
+                <div id="bot-settings" class="hidden"
+                    style="background: #e9ecef; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3>⚙️ Bot Settings</h3>
+                    <div class="form-group">
+                        <label>Bot Name:</label>
+                        <input type="text" id="edit-bot-name">
+                    </div>
+                    <div class="form-group">
+                        <label>System Prompt (Persona):</label>
+                        <textarea id="edit-system-prompt" rows="3"
+                            placeholder="You are a helpful assistant..."></textarea>
+                        <small style="color: #666;">Define how your bot should behave.</small>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 15px;">
+                        <input type="checkbox" id="edit-is-public" style="width: auto;">
+                        <label for="edit-is-public" style="margin: 0; cursor: pointer;"><strong>Make Bot Public</strong>
+                            (Allow embedding on external sites)</label>
+                    </div>
+
+                    <div id="embed-section" class="hidden"
+                        style="margin-top: 15px; padding: 15px; background: white; border: 1px solid #ccc; border-radius: 8px;">
+                        <label><strong>🌐 Embed Code:</strong></label>
+                        <p style="font-size: 13px; color: #666; margin-bottom: 5px;">Copy and paste this code into your
+                            website's HTML body:</p>
+                        <textarea id="embed-code" rows="3" readonly
+                            style="font-family: monospace; background: #f0f0f0;"></textarea>
+                        <button class="secondary" onclick="copyEmbedCode()"
+                            style="margin-top: 5px; font-size: 12px; padding: 8px;">Copy Code</button>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <button onclick="updateBotSettings()">Save Changes</button>
+                    </div>
+                    <div id="settings-message"></div>
+                </div>
+
+                <!-- Ingestion Section -->
+                <div style="background: #fff3cd; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3>📄 Ingest Knowledge</h3>
+
+                    <div class="form-group">
+                        <label>Web Page URL:</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="ingest-url" placeholder="https://example.com">
+                            <button onclick="ingestURL()">Ingest URL</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 15px; border-top: 1px solid #e0e0e0; padding-top: 15px;">
+                        <label>Upload Document (PDF or DOCX):</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="file" id="ingest-file" accept=".pdf,.docx">
+                            <button onclick="ingestFile()">Upload File</button>
+                        </div>
+                    </div>
+
+                    <div id="ingest-message"></div>
+                </div>
+
+                <!-- Chat Section -->
+                <div class="chat-container">
+                    <h3>💬 Chat</h3>
+                    <div id="messages" class="messages"></div>
+                    <div class="form-group">
+                        <textarea id="chat-input" rows="3" placeholder="Ask a question..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Model:</label>
+                        <select id="model-select">
+                            <option value="google/gemini-2.0-flash-001">Google Gemini 2.0 Flash (OpenRouter)</option>
+                            <option value="grok-beta">Grok Beta (xAI)</option>
+                            <option value="openai/gpt-3.5-turbo">GPT-3.5 Turbo (OpenRouter)</option>
+                        </select>
+                    </div>
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let token = null;
+        let currentUser = null;
+        let selectedBot = null;
+
+        function showLogin() {
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+        }
+
+        async function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    token = data.access_token;
+                    currentUser = { id: data.user_id, email: data.email };
+                    showDashboard();
+                } else {
+                    document.getElementById('login-error').textContent = data.detail;
+                }
+            } catch (error) {
+                document.getElementById('login-error').textContent = 'Connection error';
+            }
+        }
+
+        async function register() {
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    token = data.access_token;
+                    currentUser = { id: data.user_id, email: data.email };
+                    showDashboard();
+                } else {
+                    document.getElementById('register-error').textContent = data.detail;
+                }
+            } catch (error) {
+                document.getElementById('register-error').textContent = 'Connection error';
+            }
+        }
+
+        function logout() {
+            token = null;
+            currentUser = null;
+            selectedBot = null;
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+        }
+
+        function showCreateBot() {
+            document.getElementById('create-bot-form').classList.remove('hidden');
+            document.getElementById('create-bot-error').textContent = '';
+        }
+
+        function hideCreateBot() {
+            document.getElementById('create-bot-form').classList.add('hidden');
+            document.getElementById('create-bot-error').textContent = '';
+        }
+
+        function showDashboard() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('user-email').textContent = currentUser.email;
+            loadBots();
+        }
+
+        async function loadBots() {
+            const response = await fetch(`${API_URL}/bots`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+
+            const grid = document.getElementById('bot-grid');
+            grid.innerHTML = '';
+            data.bots.forEach(bot => {
+                const card = document.createElement('div');
+                card.className = 'bot-card';
+                card.innerHTML = `<h3>${bot.name}</h3><small>ID: ${bot.id}</small>`;
+                card.onclick = () => selectBot(bot);
+                grid.appendChild(card);
+            });
+        }
+
+        async function selectBot(bot) {
+            selectedBot = bot;
+            document.getElementById('selected-bot-name').textContent = bot.name;
+            document.getElementById('bot-workspace').classList.remove('hidden');
+            document.getElementById('messages').innerHTML = '';
+            document.getElementById('bot-settings').classList.add('hidden');
+
+            // Populate settings
+            document.getElementById('edit-bot-name').value = bot.name;
+            document.getElementById('edit-system-prompt').value = bot.system_prompt || "You are a helpful assistant.";
+
+            const isPublic = bot.is_public || false;
+            document.getElementById('edit-is-public').checked = isPublic;
+
+            updateEmbedSection(isPublic, bot.id);
+
+            // Update selection visually
+            document.querySelectorAll('.bot-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            // Try/catch for event object if called programmatically
+            try {
+                if (event) event.target.closest('.bot-card').classList.add('selected');
+            } catch (e) { }
+        }
+
+        function updateEmbedSection(isPublic, botId) {
+            const embedSection = document.getElementById('embed-section');
+            if (isPublic) {
+                embedSection.classList.remove('hidden');
+                const scriptTag = `<script src="${API_URL}/static/widget.js" data-bot-id="${botId}" data-api-url="${API_URL}"><\/script>`;
+                document.getElementById('embed-code').value = scriptTag;
+            } else {
+                embedSection.classList.add('hidden');
+            }
+        }
+
+        function copyEmbedCode() {
+            const copyText = document.getElementById("embed-code");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value);
+            alert("Embed code copied to clipboard!");
+        }
+
+        function toggleSettings() {
+            const settings = document.getElementById('bot-settings');
+            settings.classList.toggle('hidden');
+        }
+
+        async function updateBotSettings() {
+            const name = document.getElementById('edit-bot-name').value;
+            const system_prompt = document.getElementById('edit-system-prompt').value;
+            const is_public = document.getElementById('edit-is-public').checked;
+            const msgDiv = document.getElementById('settings-message');
+
+            try {
+                const response = await fetch(`${API_URL}/bots/${selectedBot.id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, system_prompt, is_public })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    selectedBot.name = data.name;
+                    selectedBot.system_prompt = data.system_prompt;
+                    selectedBot.is_public = data.is_public;
+
+                    document.getElementById('selected-bot-name').textContent = data.name;
+                    updateEmbedSection(data.is_public, data.id);
+
+                    msgDiv.textContent = 'Settings saved successfully!';
+                    msgDiv.className = 'success';
+                    loadBots(); // Refresh list
+                } else {
+                    const data = await response.json();
+                    msgDiv.textContent = data.detail || 'Update failed';
+                    msgDiv.className = 'error';
+                }
+            } catch (error) {
+                msgDiv.textContent = 'Connection error';
+                msgDiv.className = 'error';
+            }
+        }
+
+        async function createBot() {
+            const name = document.getElementById('new-bot-name').value;
+            if (!name) {
+                alert("Please enter a bot name");
+                return;
+            }
+
+            console.log("Creating bot with name:", name);
+
+            try {
+                const response = await fetch(`${API_URL}/bots/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name })
+                });
+
+                if (response.ok) {
+                    hideCreateBot();
+                    document.getElementById('new-bot-name').value = '';
+                    loadBots();
+                    alert("Bot created successfully!");
+                } else {
+                    const data = await response.json();
+                    console.error("Error creating bot:", data);
+                    const errorMsg = data.detail || "Failed to create bot";
+                    document.getElementById('create-bot-error').textContent = errorMsg;
+                    alert("Error: " + errorMsg);
+                }
+            } catch (error) {
+                console.error("Fetch error:", error);
+                document.getElementById('create-bot-error').textContent = 'Connection error';
+                alert("Connection error: " + error.message);
+            }
+        }
+
+        async function ingestFile() {
+            const fileInput = document.getElementById('ingest-file');
+            const file = fileInput.files[0];
+            const msgDiv = document.getElementById('ingest-message');
+
+            if (!file) {
+                msgDiv.textContent = 'Please select a file first.';
+                msgDiv.className = 'error';
+                return;
+            }
+
+            msgDiv.textContent = 'Uploading and ingesting...';
+            msgDiv.className = '';
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('bot_id', selectedBot.id);
+
+            // Determine endpoint based on file extension
+            let endpoint = '/ingest/pdf';
+            if (file.name.endsWith('.docx')) {
+                endpoint = '/ingest/docx';
+            }
+
+            try {
+                const response = await fetch(`${API_URL}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    msgDiv.textContent = data.message;
+                    msgDiv.className = 'success';
+                    fileInput.value = ''; // Clear input
+                } else {
+                    msgDiv.textContent = data.detail || 'Ingestion failed';
+                    msgDiv.className = 'error';
+                }
+            } catch (error) {
+                msgDiv.textContent = 'Connection error';
+                msgDiv.className = 'error';
+            }
+        }
+
+        async function ingestURL() {
+            const url = document.getElementById('ingest-url').value;
+            const msgDiv = document.getElementById('ingest-message');
+
+            if (!url) return;
+
+            msgDiv.textContent = 'Ingesting...';
+            msgDiv.className = '';
+
+            const formData = new FormData();
+            formData.append('url', url);
+            formData.append('bot_id', selectedBot.id);
+
+            const response = await fetch(`${API_URL}/ingest/url`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: formData
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                msgDiv.textContent = data.message;
+                msgDiv.className = 'success';
+                document.getElementById('ingest-url').value = '';
+            } else {
+                msgDiv.textContent = data.detail;
+                msgDiv.className = 'error';
+            }
+        }
+
+        async function sendMessage() {
+            const question = document.getElementById('chat-input').value;
+            const model = document.getElementById('model-select').value;
+
+            if (!question.trim()) return;
+
+            // Add user message
+            addMessage(question, 'user');
+            document.getElementById('chat-input').value = '';
+
+            const formData = new FormData();
+            formData.append('question', question);
+            formData.append('bot_id', selectedBot.id);
+            formData.append('model', model);
+
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    addMessage(data.answer, 'bot', data.sources);
+                } else {
+                    addMessage(data.detail || 'Error getting response', 'bot');
+                }
+            } catch (e) {
+                addMessage('Connection error', 'bot');
+            }
+        }
+
+        function addMessage(text, type, sources = []) {
+            const messagesDiv = document.getElementById('messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type}`;
+
+            let content = text;
+
+            // Add sources if available and it's a bot message
+            if (type === 'bot' && sources && sources.length > 0) {
+                content += '<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 12px; color: #666;">';
+                content += '<strong>Sources:</strong><ul>';
+                sources.forEach(source => {
+                    content += `<li>${source}</li>`;
+                });
+                content += '</ul></div>';
+            }
+
+            msgDiv.innerHTML = content;
+            messagesDiv.appendChild(msgDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
